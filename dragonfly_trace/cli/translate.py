@@ -6,6 +6,7 @@ import io
 import base64
 import json
 
+from ladybug.projectinfo import ProjectInfo
 from ladybug.commandutil import process_content_to_output
 from dragonfly.model import Model
 
@@ -308,6 +309,12 @@ def model_to_trace700_xlsx(
 @translate.command('model-to-trace700-gbxml')
 @click.argument('model-file', type=click.Path(
     exists=True, file_okay=True, dir_okay=False, resolve_path=True))
+@click.option('--project-info', '-pi', help='Full path to a ladybug ProjectInfo '
+              'JSON that describes criteria about the project site. When specified, '
+              'this will result in the location, north_angle and building type written '
+              'into the gbXML.', default=None, show_default=True,
+              type=click.Path(exists=True, file_okay=True, dir_okay=False,
+                              resolve_path=True))
 @click.option('--imperial/--metric', '-ip/-si', help='Flag to note whether imperial '
               'or metric units should be used for values in the output CSV.',
               default=True, show_default=True)
@@ -331,7 +338,7 @@ def model_to_trace700_xlsx(
               'of the translation. By default it printed out to stdout', default='-',
               type=click.Path(file_okay=True, dir_okay=False, resolve_path=True))
 def model_to_trace700_gbxml_cli(
-    model_file, imperial, opening_simplification,
+    model_file, project_info, imperial, opening_simplification,
     program_name, program_version, output_file
 ):
     """Translate a Dragonfly Model to a gbXML file.
@@ -344,7 +351,7 @@ def model_to_trace700_gbxml_cli(
     try:
         metric = not imperial
         model_to_trace700_gbxml(
-            model_file, metric, opening_simplification,
+            model_file, project_info, metric, opening_simplification,
             program_name, program_version, output_file
         )
     except Exception as e:
@@ -355,7 +362,7 @@ def model_to_trace700_gbxml_cli(
 
 
 def model_to_trace700_gbxml(
-    model_file, metric=False, opening_simplification='MergeAdjWindows',
+    model_file, project_info=None, metric=False, opening_simplification='MergeAdjWindows',
     program_name=None, program_version=None, output_file=None,
     imperial=True
 ):
@@ -364,6 +371,9 @@ def model_to_trace700_gbxml(
     Args:
         model_file: Path to either a DFJSON or DFpkl file. This can also be a
             HBJSON or a HBpkl from which a Dragonfly model should be derived.
+        project_info: Full path to a ladybug ProjectInfo JSON that describes
+            criteria about the project site. When specified, this will result in the
+            model being rotated to account for the north angle. (Default: None).
         metric: Boolean to note whether the units of the values in the resulting
             matrix are in SI (True) instead of IP (False). (Default: False).
         opening_simplification: Optional text to note the method by which openings
@@ -387,10 +397,15 @@ def model_to_trace700_gbxml(
         output_file: Optional gbXML file to output the string of the translation.
             By default it will be returned from this method.
     """
+    # load the project information if it exists
+    if project_info is not None:
+        project_info = ProjectInfo.from_json(project_info)
+
     # re-serialize the Dragonfly Model and translate it
     model = Model.from_file(model_file)
     gbxml_str = model_to_gbxml(
-        model, metric, opening_simplification,
+        model, project_info=project_info, si_units=metric,
+        opening_simplification=opening_simplification,
         program_name=program_name, program_version=program_version
     )
     # write out the gbXML file
@@ -455,6 +470,12 @@ def model_to_exp(
 @translate.command('model-to-trace700-zip')
 @click.argument('model-file', type=click.Path(
     exists=True, file_okay=True, dir_okay=False, resolve_path=True))
+@click.option('--project-info', '-pi', help='Full path to a ladybug ProjectInfo '
+              'JSON that describes criteria about the project site. When specified, '
+              'this will result in the location, north_angle and building type written '
+              'into the gbXML.', default=None, show_default=True,
+              type=click.Path(exists=True, file_okay=True, dir_okay=False,
+                              resolve_path=True))
 @click.option('--imperial/--metric', '-ip/-si', help='Flag to note whether imperial '
               'or metric units should be used for values in the output CSV.',
               default=True, show_default=True)
@@ -481,7 +502,7 @@ def model_to_exp(
               'of the translation. By default it printed out to stdout.',
               type=click.File('wb'), default='-', show_default=True)
 def model_to_trace700_zip_cli(
-    model_file, imperial, opening_simplification, ventilation_method,
+    model_file, project_info, imperial, opening_simplification, ventilation_method,
     program_name, program_version, output_file
 ):
     """Translate a Dragonfly Model to a gbXML file.
@@ -494,7 +515,8 @@ def model_to_trace700_zip_cli(
     try:
         metric = not imperial
         model_to_trace700_zip(
-            model_file, metric, opening_simplification, ventilation_method,
+            model_file, project_info, metric,
+            opening_simplification, ventilation_method,
             program_name, program_version, output_file
         )
     except Exception as e:
@@ -505,8 +527,8 @@ def model_to_trace700_zip_cli(
 
 
 def model_to_trace700_zip(
-    model_file, metric=False, opening_simplification='MergeAdjWindows',
-    ventilation_method='Sum of Outdoor Air',
+    model_file, project_info=None, metric=False,
+    opening_simplification='MergeAdjWindows', ventilation_method='Sum of Outdoor Air',
     program_name=None, program_version=None, output_file=None,
     imperial=True
 ):
@@ -515,6 +537,9 @@ def model_to_trace700_zip(
     Args:
         model_file: Path to either a DFJSON or DFpkl file. This can also be a
             HBJSON or a HBpkl from which a Dragonfly model should be derived.
+        project_info: Full path to a ladybug ProjectInfo JSON that describes
+            criteria about the project site. When specified, this will result in the
+            model being rotated to account for the north angle. (Default: None).
         metric: Boolean to note whether the units of the values in the resulting
             matrix are in SI (True) instead of IP (False). (Default: False).
         opening_simplification: Optional text to note the method by which openings
@@ -544,10 +569,16 @@ def model_to_trace700_zip(
         output_file: Optional gbXML file to output the string of the translation.
             By default it will be returned from this method.
     """
+    # load the project information if it exists
+    if project_info is not None:
+        project_info = ProjectInfo.from_json(project_info)
+
     # re-serialize the Dragonfly Model and translate it
     model = Model.from_file(model_file)
     zip_bytes = model_to_trace700_zip_bytes(
-        model, metric, opening_simplification, ventilation_method,
+        model, project_info=project_info, si_units=metric,
+        opening_simplification=opening_simplification,
+        ventilation_method=ventilation_method,
         program_name=program_name, program_version=program_version
     )
     # write out the ZIP file

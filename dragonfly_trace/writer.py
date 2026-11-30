@@ -771,7 +771,7 @@ def _add_calc_workbook_table(ws, title, matrix):
 
 
 def model_to_trace700_gbxml(
-    model, si_units=False, opening_simplification='MergeAdjWindows',
+    model, project_info=None, si_units=False, opening_simplification='MergeAdjWindows',
     face_name_format=None, subface_name_format=None,
     name_decimal_count=None, include_units=True,
     program_name=None, program_version=None
@@ -780,6 +780,9 @@ def model_to_trace700_gbxml(
 
     Args:
         model: A dragonfly Model for which a TRACE 700 gbXML will be returned.
+        project_info: An optional ladybug ProjectInfo object that describes criteria
+            about the project site. When specified, this will result in the model
+            being rotated to account for the north angle. (Default: None).
         si_units: Boolean to note whether the units of the values in the resulting
             gbXML are in SI (True) instead of IP (False). (Default: False).
         opening_simplification: Optional text to note the method by which openings
@@ -841,6 +844,7 @@ def model_to_trace700_gbxml(
 
     # set up gbXML translation parameters using the input
     gbxml_par = GBXMLParameters.for_trace_700()
+    gbxml_par.project_info = project_info
     if si_units:
         gbxml_par.ip_units = False
     gbxml_par.geometry_format.opening_simplification = opening_simplification
@@ -898,7 +902,7 @@ def model_to_exp(model, si_units=False, ventilation_method='Sum of Outdoor Air')
 
 
 def model_to_trace700_zip_bytes(
-    model, si_units=False, opening_simplification='MergeAdjWindows',
+    model, project_info=None, si_units=False, opening_simplification='MergeAdjWindows',
     ventilation_method='Sum of Outdoor Air',
     face_name_format=None, subface_name_format=None,
     name_decimal_count=None, include_units=True,
@@ -914,6 +918,9 @@ def model_to_trace700_zip_bytes(
 
     Args:
         model: A dragonfly Model for which a TRACE 700 gbXML will be returned.
+        project_info: An optional ladybug ProjectInfo object that describes criteria
+            about the project site. When specified, this will result in the model
+            being rotated to account for the north angle. (Default: None).
         si_units: Boolean to note whether the units of the values in the resulting
             file are in SI (True) instead of IP (False). (Default: False).
         opening_simplification: Optional text to note the method by which openings
@@ -969,7 +976,7 @@ def model_to_trace700_zip_bytes(
     """
     # get the contents of the gbxml file
     gbxml_str = model_to_trace700_gbxml(
-        model, si_units, opening_simplification,
+        model, project_info, si_units, opening_simplification,
         face_name_format, subface_name_format,
         name_decimal_count, include_units,
         program_name, program_version

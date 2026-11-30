@@ -43,11 +43,12 @@ def test_model_to_trace700_xlsx():
 def test_model_to_trace700_gbxml():
     runner = CliRunner()
     input_df_model = './tests/assets/small_revit_sample.dfjson'
+    project_info = './tests/assets/project_info.json'
 
     output_xml = './tests/assets/in.xml'
     result = runner.invoke(
         model_to_trace700_gbxml_cli,
-        [input_df_model, '--output-file', output_xml]
+        [input_df_model, '--project-info', project_info, '--output-file', output_xml]
     )
     assert result.exit_code == 0
 
@@ -73,11 +74,12 @@ def test_modeltrace700_exp():
 def test_model_to_trace700_zip():
     runner = CliRunner()
     input_df_model = './tests/assets/small_revit_sample.dfjson'
+    project_info = './tests/assets/project_info.json'
 
     output_zip = './tests/assets/in.zip'
     result = runner.invoke(
         model_to_trace700_zip_cli,
-        [input_df_model, '--output-file', output_zip]
+        [input_df_model, '--project-info', project_info, '--output-file', output_zip]
     )
     assert result.exit_code == 0
 

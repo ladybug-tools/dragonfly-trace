@@ -1,2 +1,2 @@
-dragonfly-energy>=1.46.45
+dragonfly-energy>=1.48.13
 openpyxl==3.1.5
